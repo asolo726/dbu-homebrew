@@ -26,7 +26,7 @@ export default function InnateStateModal({
 	const onClose = () => {
 		setInnateStateWindowOpen(false);
 	};
-
+	const [customStateUploadStatus, setCustomStateUploadStatus] = useState(false)
 	const [innateStateOptions, setInnateStateOptions] = useState([]);
 	const [innateState, setInnateState] = useState([""]);
 	const [customStateWindowToggle, setCustomStateWindowToggle] =
@@ -38,7 +38,8 @@ export default function InnateStateModal({
 			setInnateStateOptions(data);
 		};
 		fetchInnateStates();
-	}, []);
+		console.log("CSUS", customStateUploadStatus)
+	}, [customStateUploadStatus]);
 
 	const addSelectedInnateState = (innateStateName: string) => {
 		if (innateState[0] === "") {
@@ -155,6 +156,8 @@ export default function InnateStateModal({
 				<CustomStateModal
 					setCustomStateWindowToggle={setCustomStateWindowToggle}
 					editedAspects={editedAspects}
+					setCustomStateUploadStatus={setCustomStateUploadStatus}
+					customStateUploadStatus={customStateUploadStatus}
 				/>
 			)}
 		</div>

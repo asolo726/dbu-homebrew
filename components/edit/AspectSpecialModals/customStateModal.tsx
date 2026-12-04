@@ -1,20 +1,48 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
 import {
 	InnateState,
 	Ability,
 	Level,
 } from "@/components/edit/util/innateStateTooltips";
 
+// The /api/auth/getCurrentUserInfo route returns a structured object, not a plain string.
+// It always includes `response` ("Success" or "No User Found") and, on success, a `user` object
+// containing id, name, and email. Aligning this interface with that actual payload keeps the
+// subsequent `data.user?.id` / `data.user?.name` access type-safe and avoids a type mismatch
+// between `response: string` and `response: { ... }` that TS would otherwise flag.
+interface UserInfo {
+	response: string;
+	user?: {
+		id: number;
+		name: string;
+		email: string;
+	};
+}
+
+interface CustomStateResponse {
+	response: string;
+	result: any;
+}
+
 interface CustomStateModalProps {
 	setCustomStateWindowToggle: React.Dispatch<React.SetStateAction<boolean>>;
 	editedAspects: any;
+	setCustomStateUploadStatus: React.Dispatch<React.SetStateAction<boolean>>;
+	customStateUploadStatus : boolean
 }
 
 export default function CustomStateModal({
 	setCustomStateWindowToggle,
 	editedAspects,
+	setCustomStateUploadStatus,
+	customStateUploadStatus
 }: CustomStateModalProps) {
+	const [saveResult, setSaveResult] = useState("");
+	const [saving, setSaving] = useState(false);
+	const [uploadStateTrigger, setUploadStateTrigger] = useState(false);
+	const [finalStateEntry, setFinalStateEntry] = useState<InnateState>();
 	const [customStateName, setCustomStateName] = useState("");
 	const [hasNarrativeReq, setHasNarrativeReq] = useState(false);
 	const [narrativeReq, setNarrativeReq] = useState("");
@@ -26,11 +54,90 @@ export default function CustomStateModal({
 		{ condition: "", desc: "" },
 	]);
 
+	const [authInfo, setAuthInfo] = useState({
+		id: -1,
+		name: "",
+	});
+
 	const onClose = () => {
+		setCustomStateUploadStatus(!customStateUploadStatus)
 		setCustomStateWindowToggle(false);
 	};
 
-	const addState = () => {};
+	useEffect(() => {
+		const getUserData = async () => {
+			const response: Response = await fetch(
+				`/api/auth/getCurrentUserInfo`,
+			);
+			const data: UserInfo = await response.json();
+
+			if (data.response === "Success" && data.user) {
+				// console.log(data.user)
+				setAuthInfo({
+					id: data.user.id,
+					name: data.user.name,
+				});
+			}
+		};
+		getUserData();
+	}, []);
+
+	// When the user hits Save, this will trigger the InnateState's state to be filled with the created Innate State to prepare
+	// for upload through this useEffect.
+	useEffect(() => {
+		if (uploadStateTrigger) {
+			const uploadNewState = async () => {
+				setSaveResult("Attempting upload...")
+				try {
+					const response: Response = await fetch(
+						`/api/addCustomInnateState`,
+						{
+							method: "POST",
+							headers: {
+								"Content-Type": "application/json",
+							},
+							body: JSON.stringify({ state: finalStateEntry }), // <-- your object goes here
+						},
+					);
+
+					const data: CustomStateResponse = await response.json();
+					if (data.response === "Success") {
+						// console.log(data.result);
+						setSaveResult("Upload Successful!")
+						setSaving(false);
+					}
+				} catch (error) {
+					console.error("Upload failed", error);
+					setSaveResult("Upload failed...")
+					setSaving(false);
+				}
+			};
+			uploadNewState();
+		}
+	}, [uploadStateTrigger]);
+
+	const addState = () => {
+		if (authInfo.id === -1 || authInfo.name === ""){
+			return;
+		} 
+		else if (customStateName === ""){
+			setSaveResult("Please add a name.")
+			return;
+		}
+		setSaving(true);
+		const newInnateState: InnateState = {
+			author: authInfo.name,
+			authorID: authInfo.id,
+			name: customStateName.trim(),
+			narrativeReq: narrativeReq,
+			hasLevels: hasLevels,
+			levels: hasLevels ? levels : undefined,
+			abilities: !hasLevels ? abilities : undefined,
+		};
+
+		setFinalStateEntry(newInnateState);
+		setUploadStateTrigger(true);
+	};
 
 	const updateLevelName = (levelName: string, key: number) => {
 		const newLevels = [...levels];
@@ -232,7 +339,9 @@ export default function CustomStateModal({
 	const renderEditAbilities = () => {
 		return (
 			<div>
-				<span className="text-dbu-text text-lg font-bold" >Abilities</span>
+				<span className="text-dbu-text text-lg font-bold">
+					Abilities
+				</span>
 				{abilities.map((ability, abilityKey) => {
 					return (
 						<div className="flex flex-row py-1" key={abilityKey}>
@@ -401,9 +510,7 @@ export default function CustomStateModal({
 											rows={2}
 											className="w-full block min-h-6 border-b border-dbu-header rounded px-2 py-1 field-sizing-content resize-none text-dbu-text focus:outline-none focus:ring-0"
 											onChange={(e) =>
-												setNarrativeReq(
-													e.target.value,
-												)
+												setNarrativeReq(e.target.value)
 											}
 										/>
 									</div>
@@ -444,21 +551,30 @@ export default function CustomStateModal({
 				</div>
 				{/* Bottom Buttons */}
 				<div className="px-6 py-4 border-t border-dbu-line flex justify-end gap-2">
+					<span className="inline-flex items-center font-light italic text-dbu-header">
+						{saveResult}
+					</span>
+					
 					<button
 						className="px-4 py-2 rounded border border-dbu-line text-dbu-text hover:border-dbu-header transition-colors"
 						onClick={onClose}
 					>
 						Cancel
 					</button>
-					<button
-						className="px-4 py-2 rounded bg-dbu-link  text-white hover:bg-dbu-link/90 cursor-pointer"
-						onClick={() => {
-							addState();
-							onClose();
-						}}
-					>
-						Save
-					</button>
+					{saving ? (
+						<span className="px-4 py-2 rounded bg-dbu-bg3  text-white">
+							Saving...
+						</span>
+					) : (
+						<button
+							className="px-4 py-2 rounded bg-dbu-link  text-white hover:bg-dbu-link/90 cursor-pointer"
+							onClick={() => {
+								addState();
+							}}
+						>
+							Save
+						</button>
+					)}
 				</div>
 			</div>
 		</div>

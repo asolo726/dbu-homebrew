@@ -1,5 +1,5 @@
 export let innateStateOptions: InnateState[] = [];
-let innateStateOptionsLoaded = false;
+// let innateStateOptionsLoaded = false;
 let innateStateOptionsPromise: any = null;
 
 export interface Level {
@@ -21,7 +21,7 @@ export interface InnateState {
 }
 
 export async function loadInnateStateOptions() {
-	if (innateStateOptionsLoaded) return innateStateOptionsPromise;
+	// if (innateStateOptionsLoaded) return innateStateOptionsPromise;
 
 	innateStateOptionsPromise = fetch("/api/getInnateStates")
 		.then((res) => res.json())
@@ -29,7 +29,7 @@ export async function loadInnateStateOptions() {
 			if (data.Response === "Success") return data.innateStatesArr;
 		});
 	innateStateOptions = await innateStateOptionsPromise;
-	innateStateOptionsLoaded = true;
+	// innateStateOptionsLoaded = true;
 
 	return innateStateOptionsPromise;
 }
