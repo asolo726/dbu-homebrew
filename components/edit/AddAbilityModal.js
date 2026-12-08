@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { RxChevronRight } from "react-icons/rx";
+import Table from "./../dbu/General/table";
+import { boxTemplates, createBoxTemplate } from "./util/boxTemplates";
 
 function AbilityPreview({
 	type,
@@ -12,6 +14,8 @@ function AbilityPreview({
 	listItems,
 	miniItems,
 	listDepth,
+	numColumns,
+	numRows,
 }) {
 	const empty = <span className="italic text-dbu-text/30">…</span>;
 
@@ -100,9 +104,28 @@ function AbilityPreview({
 		);
 	}
 
+	if (type === "table") {
+		const columns = Array.from(
+			{ length: numColumns },
+			(_, i) => `Column ${i + 1}`,
+		);
+		const rows = Array.from({ length: numRows }, () =>
+			Array(numColumns).fill("placeholder"),
+		);
+		const tableData = {
+			columns: columns,
+			rows: rows,
+		};
+		return (
+			<div className="overflow-x-auto">
+				<Table tableData={tableData} />
+			</div>
+		);
+	}
+
 	return (
 		<p className="text-dbu-text text-md text-left my-1">
-			{"(1)-["}
+			{"(X)-["}
 			<span className="font-bold text-dbu-header">
 				{conditionText.trim() || empty}
 			</span>
@@ -125,8 +148,11 @@ export default function AddAbilityModal({ onSave, onClose }) {
 	const [boxTraitDesc, setBoxTraitDesc] = useState("");
 	const [listSubtype, setListSubtype] = useState("plain");
 	const [listItems, setListItems] = useState([""]);
+	const [numColumns, setNumColumns] = useState();
+	const [numRows, setNumRows] = useState();
 	const [miniItems, setMiniItems] = useState([{ condition: "", desc: "" }]);
 	const [listDepth, setListDepth] = useState(0);
+	const [selBoxTemplate, setSelBoxTemplate] = useState(null);
 
 	/**
 	 * Depending on type of content the user is adding, the code prevent them from adding it if
@@ -154,33 +180,65 @@ export default function AddAbilityModal({ onSave, onClose }) {
 									it.desc.trim() !== "",
 							)
 						: listItems.some((s) => s.trim() !== "")
-					: conditionText.trim() !== "";
+					: type === "table"
+						? numColumns > 0 && numRows > 0
+						: conditionText.trim() !== "";
 
-	function handleSave() {
+	function handleSave(closeAfterSave = true) {
 		if (!isValid) return;
+		let ability;
 		if (type === "label") {
-			onSave({ condition: `–${labelText.trim()}`, desc: desc.trim() });
+			ability = { condition: `–${labelText.trim()}`, desc: desc.trim() };
 		} else if (type === "addendumbox") {
-			onSave({
+			ability = {
 				addendumBox: {
 					boxTitle: boxTitle.trim(),
-					body: [],
+					body: selBoxTemplate
+						? boxTemplates[selBoxTemplate].body
+						: [],
 				},
-			});
+			};
 		} else if (type === "list") {
 			const depth = listDepth > 0 ? { sublist: listDepth } : {};
 			if (listSubtype === "bold") {
 				const filtered = miniItems.filter(
 					(it) => it.condition.trim() || it.desc.trim(),
 				);
-				onSave({ miniTraitList: filtered, ...depth });
+				ability = { miniTraitList: filtered, ...depth };
 			} else {
 				const filtered = listItems.filter((s) => s.trim());
-				onSave({ list: filtered, ...depth });
+				ability = { list: filtered, ...depth };
 			}
+		} else if (type === "table") {
+			ability = {
+				table: {
+					columns: Array.from(
+						{ length: numColumns },
+						(_, i) => `Column ${i + 1}`,
+					),
+					rows: Array.from({ length: numRows }, () =>
+						Array(numColumns).fill("placeholder"),
+					),
+				},
+			};
 		} else {
-			onSave({ condition: conditionText.trim(), desc: desc.trim() });
+			ability = { condition: conditionText.trim(), desc: desc.trim() };
 		}
+		onSave(ability, closeAfterSave);
+		if (!closeAfterSave) resetTextFields();
+	}
+
+	function resetTextFields() {
+		setConditionText("");
+		setLabelText("");
+		setDesc("");
+		setBoxTitle("");
+		setBoxTraitTitle("");
+		setBoxTraitDesc("");
+		setListItems([""]);
+		setMiniItems([{ condition: "", desc: "" }]);
+		setNumColumns();
+		setNumRows();
 	}
 
 	function updateListItem(i, val) {
@@ -253,6 +311,7 @@ export default function AddAbilityModal({ onSave, onClose }) {
 							{typeBtn("label", "Label")}
 							{typeBtn("list", "List")}
 							{typeBtn("addendumbox", "Box")}
+							{typeBtn("table", "Table")}
 						</div>
 
 						{type === "condition" && (
@@ -265,7 +324,7 @@ export default function AddAbilityModal({ onSave, onClose }) {
 									onChange={(e) =>
 										setConditionText(e.target.value)
 									}
-									placeholder="e.g. When attacking…"
+									placeholder="e.g. Passive, Triggered, 1/Encounter..."
 									className={inputClass}
 								/>
 							</div>
@@ -455,24 +514,89 @@ export default function AddAbilityModal({ onSave, onClose }) {
 										placeholder="e.g. Evolved Enhancement"
 										className={inputClass}
 									/>
+									<label className="text-xs text-dbu-text/50">
+										Box Template?
+									</label>
+									<select
+										value={selBoxTemplate ?? ""}
+										onChange={(e) =>
+											setSelBoxTemplate(
+												e.target.value || null,
+											)
+										}
+										className={inputClass}
+									>
+										<option value="">None</option>
+										{Object.keys(boxTemplates)
+											.sort()
+											.map((template) => (
+												<option
+													key={template}
+													value={template}
+												>
+													{template}
+												</option>
+											))}
+									</select>
 								</div>
 							</>
 						)}
 
-						{type !== "addendumbox" && type !== "list" && (
-							<div className="flex flex-col gap-1">
-								<label className="text-xs text-dbu-text/50">
-									Description
-								</label>
-								<textarea
-									value={desc}
-									onChange={(e) => setDesc(e.target.value)}
-									placeholder="Ability description…"
-									rows={4}
-									className={`${inputClass} resize-none`}
-								/>
-							</div>
+						{type === "table" && (
+							<>
+								<div className="flex flex-col gap-1">
+									<label className="text-xs text-dbu-text/50">
+										Number of Columns{" "}
+										<span className="text-red-400">*</span>
+									</label>
+									<input
+										value={numColumns}
+										onChange={(e) =>
+											setNumColumns(
+												parseInt(e.target.value) || 0,
+											)
+										}
+										className={inputClass}
+										placeholder="e.g. 3"
+									/>
+								</div>
+								<div className="flex flex-col gap-1">
+									<label className="text-xs text-dbu-text/50">
+										Number of Rows{" "}
+										<span className="text-red-400">*</span>
+									</label>
+									<input
+										value={numRows}
+										onChange={(e) =>
+											setNumRows(
+												parseInt(e.target.value) || 0,
+											)
+										}
+										className={inputClass}
+										placeholder="e.g. 3"
+									/>
+								</div>
+							</>
 						)}
+
+						{type !== "addendumbox" &&
+							type !== "list" &&
+							type !== "table" && (
+								<div className="flex flex-col gap-1">
+									<label className="text-xs text-dbu-text/50">
+										Description
+									</label>
+									<textarea
+										value={desc}
+										onChange={(e) =>
+											setDesc(e.target.value)
+										}
+										placeholder="Ability description…"
+										rows={4}
+										className={`${inputClass} resize-none`}
+									/>
+								</div>
+							)}
 					</div>
 
 					{/* Preview */}
@@ -489,6 +613,8 @@ export default function AddAbilityModal({ onSave, onClose }) {
 								listItems={listItems}
 								miniItems={miniItems}
 								listDepth={listDepth}
+								numColumns={numColumns}
+								numRows={numRows}
 							/>
 						</div>
 					</div>
@@ -502,13 +628,22 @@ export default function AddAbilityModal({ onSave, onClose }) {
 					>
 						Cancel
 					</button>
-					<button
-						onClick={handleSave}
-						disabled={!isValid}
-						className="px-4 py-2 rounded-md text-sm bg-dbu-link text-white hover:bg-dbu-link/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-					>
-						Add
-					</button>
+					<div class="flex gap-0">
+						<button
+							onClick={() => handleSave()}
+							disabled={!isValid}
+							className="px-4 py-2 rounded-l-md text-sm bg-dbu-link text-white hover:bg-dbu-link/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+						>
+							Add
+						</button>
+						<button
+							onClick={() => handleSave(false)}
+							disabled={!isValid}
+							className="px-2 py-2 rounded-r-md text-sm bg-dbu-link text-white hover:bg-dbu-link/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+						>
+							+
+						</button>
+					</div>
 				</div>
 			</div>
 		</div>
