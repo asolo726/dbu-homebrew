@@ -6,9 +6,11 @@ import {
 } from "../dbu/General/util/headUtil";
 import EnhancedSaveModal from "./AspectSpecialModals/EnhancedSaveModal";
 import InnateStateModal from "./AspectSpecialModals/InnateStateModal";
+import variantOrLinkedModal from "./AspectSpecialModals/variantOrLinkedModal";
 import { Tooltip } from "../../lib/reactTooltip.js";
 import { useState, useEffect } from "react";
 import { RxArrowUp, RxInfoCircled } from "react-icons/rx";
+import VariantOrLinkedModal from "./AspectSpecialModals/variantOrLinkedModal";
 
 export default function AspectsModal({
 	currentAspects,
@@ -19,6 +21,8 @@ export default function AspectsModal({
 	setEnhancedWindowOpen,
 	innateStateWindowOpen,
 	setInnateStateWindowOpen,
+	variantOrLinkedWindowOpen,
+	setVariantOrLinkedWindowOpen,
 	EnhancedSaveName,
 	setEnhancedSaveName,
 }) {
@@ -27,7 +31,8 @@ export default function AspectsModal({
 	); // A copy of the current aspects, to be edited by the user.
 	const [positiveAspectOptions, setPositiveAspectOptions] = useState([]);
 	const [negativeAspectOptions, setNegativeAspectOptions] = useState([]);
-	const [updatingAspect, setUpdatingAspect] = useState(false);
+	const [updatingAspect, setUpdatingAspect] = useState(false); // To update the pos/neg Aspect lists upon Aspect selection
+	const [variantOrLinked, setVariantOrLinked] = useState(""); // For the Variant / Linked modal
 	const SLUG_PATTERN = /^([1-9]\d{0,2})?$/;
 
 	// const loadedPositiveAspects = aspects.filter((a) => a.isPositive);
@@ -76,7 +81,9 @@ export default function AspectsModal({
 	const addAspect = (aspect) => {
 		if (aspect.name === "Enhanced Save") {
 			setEnhancedWindowOpen(true);
-		} else if (aspect.name === "Variant") {
+		} else if (aspect.name === "Variant" || aspect.name === "Linked") {
+			setVariantOrLinked(aspect.name);
+			setVariantOrLinkedWindowOpen(true)
 		} else if (aspect.name === "Innate State") {
 			setInnateStateWindowOpen(true);
 		} else {
@@ -154,7 +161,31 @@ export default function AspectsModal({
 		);
 	};
 
-	const variantAspectRender = (a, id) => {};
+	const variantOrLinkedAspectRender = (a, id, variantOrLinked) => {
+		return (
+			<div
+				key={id}
+				className="flex-col inline-flex items-center justify-between rounded-full border border-dbu-line bg-dbu-bg3 px-3 py-1 text-dbu-text text-sm text-center min-w-[10rem] max-w-[16rem] wrap-break-word"
+			>
+				<div className="flex items-center">
+					<span
+						data-tooltip-id="my-tooltip-2"
+						data-tooltip-html={getAspectTooltip(variantOrLinked)}
+						className="flex w-full cursor-help justify-center"
+					>
+						{a.name} ( {a.link.name} )
+					</span>
+					<button
+						onClick={() => removeAspect(a.name)}
+						className="ml-3 text-red-400/40 hover:text-red-400 text-sm leading-none cursor-pointer"
+						title="Remove Aspect"
+					>
+						×
+					</button>
+				</div>
+			</div>
+		);
+	};
 
 	const enhancedSaveRender = (a, id) => {
 		return (
@@ -232,8 +263,15 @@ export default function AspectsModal({
 								return enhancedSaveRender(a, id);
 							} else if (a.name === "Innate State") {
 								return innateStateRender(a, id);
-							} else if (a.name === "Variant") {
-								return variantAspectRender(a, id);
+							} else if (
+								a.name === "Variant" ||
+								a.name === "Linked"
+							) {
+								return variantOrLinkedAspectRender(
+									a,
+									id,
+									a.name,
+								);
 							} else {
 								return normalAspectItemRender(a, id);
 							}
@@ -327,6 +365,16 @@ export default function AspectsModal({
 					setEditedAspects={setEditedAspects}
 					setUpdatingAspect={setUpdatingAspect}
 					updatingAspect={updatingAspect}
+				/>
+			)}
+			{variantOrLinkedWindowOpen && (
+				<VariantOrLinkedModal
+					setVariantOrLinkedWindowOpen={setVariantOrLinkedWindowOpen}
+					editedAspects={editedAspects}
+					setEditedAspects={setEditedAspects}
+					setUpdatingAspect={setUpdatingAspect}
+					updatingAspect={updatingAspect}
+					variantOrLinked={variantOrLinked}
 				/>
 			)}
 		</div>

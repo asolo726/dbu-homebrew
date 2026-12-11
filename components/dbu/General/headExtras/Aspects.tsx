@@ -36,14 +36,14 @@ export default function Aspects({
 		"ml-2 gap-1.5 px-3 py-1.5 rounded-md text-sm border border-dbu-text/30 text-dbu-text bg-dbu-bg3/30 hover:border-dbu-header hover:bg-dbu-bg3 hover:text-dbu-header transition-colors";
 	const [aspectWindowOpen, setAspectWindowOpen] = useState(false);
 	const [enhancedWindowOpen, setEnhancedWindowOpen] = useState(false);
-	const [variantWindowOpen, setVariantWindowOpen] = useState(false);
+	const [variantOrLinkedWindowOpen, setVariantOrLinkedWindowOpen] = useState(false);
 	const [innateStateWindowOpen, setInnateStateWindowOpen] = useState(false);
 	const [EnhancedSaveName, setEnhancedSaveName] = useState("");
 	const onSave = (newAspects: Aspect[]) => {
 		handleAspectChange(newAspects);
 		setEnhancedWindowOpen(false);
 		setAspectWindowOpen(false);
-		setVariantWindowOpen(false);
+		setVariantOrLinkedWindowOpen(false);
 		setInnateStateWindowOpen(false);
 	};
 
@@ -52,7 +52,7 @@ export default function Aspects({
 	};
 
 	const handleClosingModals = () => {
-		if (!enhancedWindowOpen || !variantWindowOpen || !innateStateWindowOpen)
+		if (!enhancedWindowOpen || !variantOrLinkedWindowOpen || !innateStateWindowOpen || !variantOrLinkedWindowOpen)
 			setAspectWindowOpen(false);
 	};
 
@@ -95,9 +95,9 @@ export default function Aspects({
 													: aspect.name}
 										</span>
 									</span>
-									{/* Variant link render */}
+									{/* Variant/Linked link render */}
 									{aspect.link &&
-										aspect.name === "Variant" && (
+										(aspect.name === "Variant" || aspect.name === "Linked") && (
 											<>
 												{" "}
 												(
@@ -148,6 +148,8 @@ export default function Aspects({
 							setEnhancedWindowOpen={setEnhancedWindowOpen}
 							innateStateWindowOpen={innateStateWindowOpen}
 							setInnateStateWindowOpen={setInnateStateWindowOpen}
+							variantOrLinkedWindowOpen={variantOrLinkedWindowOpen}
+							setVariantOrLinkedWindowOpen={setVariantOrLinkedWindowOpen}
 							pendingChanges={pendingChanges}
 							EnhancedSaveName={EnhancedSaveName}
 							setEnhancedSaveName={setEnhancedSaveName}
