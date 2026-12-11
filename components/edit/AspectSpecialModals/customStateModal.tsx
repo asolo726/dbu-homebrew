@@ -7,11 +7,6 @@ import {
 	Level,
 } from "@/components/edit/util/innateStateTooltips";
 
-// The /api/auth/getCurrentUserInfo route returns a structured object, not a plain string.
-// It always includes `response` ("Success" or "No User Found") and, on success, a `user` object
-// containing id, name, and email. Aligning this interface with that actual payload keeps the
-// subsequent `data.user?.id` / `data.user?.name` access type-safe and avoids a type mismatch
-// between `response: string` and `response: { ... }` that TS would otherwise flag.
 interface UserInfo {
 	response: string;
 	user?: {
