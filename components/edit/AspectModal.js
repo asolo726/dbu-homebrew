@@ -33,7 +33,7 @@ export default function AspectsModal({
 	const [negativeAspectOptions, setNegativeAspectOptions] = useState([]);
 	const [updatingAspect, setUpdatingAspect] = useState(false); // To update the pos/neg Aspect lists upon Aspect selection
 	const [variantOrLinked, setVariantOrLinked] = useState(""); // For the Variant / Linked modal
-	const SLUG_PATTERN = /^([1-9]\d{0,2})?$/;
+	const SLUG_PATTERN = /^([1-9]\d{0,2}|G|\*)?$/;
 
 	// const loadedPositiveAspects = aspects.filter((a) => a.isPositive);
 	// const loadedNegativeAspects = aspects.filter((a) => !a.isPositive);
@@ -83,7 +83,7 @@ export default function AspectsModal({
 			setEnhancedWindowOpen(true);
 		} else if (aspect.name === "Variant" || aspect.name === "Linked") {
 			setVariantOrLinked(aspect.name);
-			setVariantOrLinkedWindowOpen(true)
+			setVariantOrLinkedWindowOpen(true);
 		} else if (aspect.name === "Innate State") {
 			setInnateStateWindowOpen(true);
 		} else {
@@ -137,7 +137,11 @@ export default function AspectsModal({
 						<input
 							onChange={(e) => {
 								if (SLUG_PATTERN.test(e.target.value)) {
-									if (e.target.value <= a.maxLevel) {
+									if (
+										e.target.value <= a.maxLevel ||
+										e.target.value === "*" ||
+										e.target.value === "G"
+									) {
 										updateLevel(a, e.target.value);
 									}
 								}
