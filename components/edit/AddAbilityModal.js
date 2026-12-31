@@ -194,7 +194,7 @@ export default function AddAbilityModal({ onSave, onClose }) {
 				addendumBox: {
 					boxTitle: boxTitle.trim(),
 					body: selBoxTemplate
-						? boxTemplates[selBoxTemplate].body
+						? createBoxTemplate(selBoxTemplate).body
 						: [],
 				},
 			};

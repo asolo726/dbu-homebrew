@@ -416,5 +416,8 @@ export const boxTemplates: Record<BoxTemplates, Readonly<any>> = {
 };
 
 export function createBoxTemplate(template: BoxTemplates): Readonly<any> {
-	return boxTemplates[template];
+	const boxTemplatesCopy: Record<BoxTemplates, Readonly<any>> = JSON.parse(
+		JSON.stringify(boxTemplates),
+	);
+	return boxTemplatesCopy[template];
 }

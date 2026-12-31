@@ -7,6 +7,7 @@ import { RiArrowUpLine, RiArrowDownLine } from "react-icons/ri";
 import type { TableData } from "./table";
 import type { Section } from "./Section";
 import type { Contributor } from "./Trait";
+import { useCallback, useState } from "react";
 
 export interface DBUBox {
 	boxTitle?: string;
@@ -51,6 +52,12 @@ export default function Ability({
 	const { isEditing, isContributing } = useEditMode() || {};
 	const canEdit = isEditing || isContributing;
 	let conditionAbilityCount = 0;
+
+	// This is being added to stop Boxes from being auto-closed when entering/exiting edit mode.
+	const [openBoxes, setOpenBoxes] = useState<Record<string, boolean>>({});
+	const setBoxOpen = useCallback((key: string, open: boolean) => {
+		setOpenBoxes((prev) => ({ ...prev, [key]: open }));
+	}, []);
 
 	return (
 		<div className="mt-2">
@@ -241,16 +248,20 @@ export default function Ability({
 					const depth = item.listIndent ?? -1;
 					const marginLeft =
 						depth >= 0 ? `${(depth + 1) * 2.5}rem` : undefined;
+					const boxPath = path
+						? `${path}.abilities.${itemIndex}.addendumBox`
+						: `ability-${itemIndex}`;
 					inner = (
 						<div style={marginLeft ? { marginLeft } : {}}>
 							<AddendumBox
 								boxTitle={item.addendumBox.boxTitle}
 								body={item.addendumBox.body}
 								inheritedContributor={inheritedContributor}
-								path={
-									path
-										? `${path}.abilities.${itemIndex}.addendumBox`
-										: undefined
+								path={boxPath}
+								boxStateKey={boxPath}
+								isOpen={openBoxes[boxPath] ?? false}
+								onOpenChange={(open) =>
+									setBoxOpen(boxPath, open)
 								}
 							/>
 						</div>
