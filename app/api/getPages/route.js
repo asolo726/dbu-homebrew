@@ -34,7 +34,7 @@ export default async function GET() {
 				.toArray();
 
 			result[collection.name] = entries.map((entry) => {
-				const stats = statsMap[entry.head?.keyName];
+				const stats = statsMap[entry.data?.keyName];
 				entry.head.upvotes = stats?.upvotes ?? 0;
 				entry.head.downvotes = stats?.downvotes ?? 0;
 				entry.head.views = stats?.views ?? 0;
